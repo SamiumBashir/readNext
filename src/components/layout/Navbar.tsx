@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
@@ -8,10 +8,12 @@ import { authClient } from "@/lib/auth-client";
 import { isUserAdmin } from "@/lib/admin";
 import {
   BookOpen,
+  Menu,
+  X,
   User,
   LogOut,
   ChevronDown,
-  Sparkles,
+  Pencil,
   ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -20,14 +22,33 @@ export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [imgError, setImgError] = useState(false);
+
+  // Close mobile menu and dropdown on route change or Escape key
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setUserDropdownOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMobileMenuOpen(false);
+        setUserDropdownOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   const handleSignOut = async () => {
     try {
       await authClient.signOut();
       toast.success("You have been signed out.");
       setUserDropdownOpen(false);
+      setMobileMenuOpen(false);
       router.push("/");
       router.refresh();
     } catch (error) {
@@ -39,7 +60,7 @@ export default function Navbar() {
   const navLinks = [
     { name: "Home", href: "/" },
     { name: "All Books", href: "/books" },
-    { name: "My Profile", href: "/profile", protected: true },
+    { name: "My Profile", href: "/profile" },
   ];
 
   const getInitials = (name?: string | null) => {
@@ -52,25 +73,35 @@ export default function Navbar() {
       .slice(0, 2);
   };
 
+  const isAdmin = Boolean(session?.user && isUserAdmin(session.user));
+
   return (
-    <header className="sticky top-0 z-50 bg-[#FAF8F5]/90 backdrop-blur-md border-b border-[#E8E2D8]/80 transition-all shadow-[0_1px_3px_0_rgba(0,0,0,0.02)]">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-14 sm:h-16 gap-2">
-          {/* Brand Logo - Minimalist & Compact */}
+    <header className="sticky top-0 z-50 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#E8E2D8]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16 md:h-20 gap-4">
+          {/* Brand Logo */}
           <Link
             href="/"
-            className="flex items-center gap-2 sm:gap-2.5 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#183D33] rounded-lg py-1 shrink-0"
+            className="flex items-center gap-3 shrink-0 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#183D33] rounded-xl p-1"
           >
-            <div className="w-8 h-8 rounded-lg bg-[#183D33] flex items-center justify-center text-[#FAF8F5] shadow-xs group-hover:bg-[#122E26] transition-all group-hover:scale-105">
-              <BookOpen className="w-4 h-4 text-[#FAF8F5]" />
+            <div className="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-[#183D33] flex items-center justify-center text-[#FAF8F5] group-hover:bg-[#122E26] transition-colors">
+              <BookOpen className="w-[18px] h-[18px] stroke-[1.75]" />
             </div>
-            <span className="font-serif text-lg sm:text-2xl font-bold tracking-tight text-[#183D33]">
-              ReadNest
-            </span>
+            <div className="flex flex-col leading-tight">
+              <span className="font-serif text-xl md:text-2xl font-semibold tracking-tight text-[#183D33]">
+                ReadNest
+              </span>
+              <span className="text-[11px] font-sans font-normal text-[#6B7A72]">
+                Curated library
+              </span>
+            </div>
           </Link>
 
-          {/* Center Navigation Links - Floating Pill (Clean & Always Visible) */}
-          <nav className="flex items-center gap-0.5 sm:gap-1 bg-[#F4EFE6]/70 p-1 rounded-full border border-[#E8E2D8]/70 backdrop-blur-xs">
+          {/* Center Navigation Links - Desktop */}
+          <nav
+            aria-label="Primary navigation"
+            className="hidden md:flex items-center gap-1 bg-[#F4EFE6]/70 p-1 rounded-xl border border-[#E8E2D8] shrink-0"
+          >
             {navLinks.map((link) => {
               const isActive =
                 link.href === "/"
@@ -81,10 +112,10 @@ export default function Navbar() {
                 <Link
                   key={link.name}
                   href={link.href}
-                  className={`px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full text-xs sm:text-[13px] font-medium transition-all duration-200 whitespace-nowrap ${
+                  className={`px-3.5 lg:px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
                     isActive
-                      ? "bg-[#183D33] text-[#FAF8F5] shadow-xs"
-                      : "text-[#586860] hover:text-[#183D33] hover:bg-[#FAF8F5]/80"
+                      ? "bg-[#183D33] text-[#FAF8F5]"
+                      : "text-[#586860] hover:text-[#183D33] hover:bg-[#FAF8F5]"
                   }`}
                 >
                   {link.name}
@@ -93,36 +124,33 @@ export default function Navbar() {
             })}
           </nav>
 
-          {/* Right Action Area: Direct Log In or User Profile / Name (NO hamburger icon) */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Right Action Area - Desktop */}
+          <div className="hidden md:flex items-center gap-2 lg:gap-3 shrink-0">
             {isPending ? (
-              <div className="h-8 w-20 bg-[#E8E2D8]/50 animate-pulse rounded-full" />
+              <div className="h-10 w-28 bg-[#E8E2D8]/60 rounded-xl" />
             ) : session?.user ? (
-              /* State A: User is SIGNED IN -> Show Admin button (if admin) + User Profile Avatar & Name */
-              <div className="flex items-center gap-2">
-                {isUserAdmin(session.user) && (
+              <div className="flex items-center gap-2 lg:gap-3">
+                {isAdmin && (
                   <Link
                     href="/admin"
-                    className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#183D33] hover:bg-[#122E26] text-[#FAF8F5] text-xs font-semibold shadow-2xs hover:shadow-xs transition-all border border-emerald-900/30"
-                    title="Curator Administration Panel"
+                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#183D33] hover:bg-[#103B29] text-[#FAF8F5] text-xs font-medium whitespace-nowrap transition-colors"
                   >
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#F4A623]" />
-                    <span className="hidden md:inline">Admin Dashboard</span>
-                    <span className="md:hidden">Admin</span>
+                    <ShieldCheck className="w-4 h-4 stroke-[1.75]" />
+                    <span className="hidden lg:inline">Admin Dashboard</span>
+                    <span className="lg:hidden">Admin</span>
                   </Link>
                 )}
 
-                {/* Profile Pill with Avatar & User Name */}
                 <div className="relative">
                   <button
                     type="button"
                     onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                    className="flex items-center gap-1.5 sm:gap-2 p-1 sm:pl-1.5 sm:pr-3 rounded-full bg-white/70 hover:bg-[#F4EFE6] border border-[#E8E2D8]/80 hover:border-[#E8E2D8] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#183D33] cursor-pointer shadow-2xs"
+                    className="flex items-center gap-2 p-1.5 pr-2.5 rounded-xl hover:bg-[#F4EFE6] border border-transparent hover:border-[#E8E2D8] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#183D33]"
                     aria-expanded={userDropdownOpen}
-                    aria-label="User account menu"
+                    aria-haspopup="menu"
                   >
                     {session.user.image && !imgError ? (
-                      <div className="relative w-7 h-7 sm:w-8 sm:h-8 rounded-full overflow-hidden border border-[#C88A3B]/40 ring-1 ring-white/60 shrink-0">
+                      <div className="relative w-8 h-8 rounded-full overflow-hidden border border-[#E8E2D8] shrink-0">
                         <Image
                           src={session.user.image}
                           alt={session.user.name || "User Avatar"}
@@ -133,14 +161,14 @@ export default function Navbar() {
                         />
                       </div>
                     ) : (
-                      <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#183D33] text-[#FAF8F5] flex items-center justify-center text-[11px] font-bold tracking-wider shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-[#183D33] text-[#FAF8F5] flex items-center justify-center text-xs font-medium shrink-0">
                         {getInitials(session.user.name)}
                       </div>
                     )}
-                    <span className="text-xs font-semibold text-[#1D2622] max-w-[80px] sm:max-w-[120px] truncate hidden sm:inline">
+                    <span className="text-sm font-medium text-[#1D2622] max-w-[100px] lg:max-w-[132px] truncate">
                       {session.user.name || "Member"}
                     </span>
-                    <ChevronDown className="w-3 h-3 text-[#839189]" />
+                    <ChevronDown className="w-4 h-4 stroke-[1.75] text-[#6B7A72]" />
                   </button>
 
                   {/* Dropdown Menu */}
@@ -150,52 +178,55 @@ export default function Navbar() {
                         className="fixed inset-0 z-40"
                         onClick={() => setUserDropdownOpen(false)}
                       />
-                      <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white shadow-xl border border-[#E8E2D8] py-1.5 z-50 animate-in fade-in-50 zoom-in-95 duration-100">
-                        <div className="px-3.5 py-2.5 border-b border-[#F4EFE6]">
-                          <p className="text-xs font-bold text-[#183D33] truncate">
+                      <div
+                        role="menu"
+                        className="absolute right-0 mt-2 w-60 rounded-2xl bg-white shadow-lg border border-[#E8E2D8] py-2 z-50"
+                      >
+                        <div className="px-4 py-2.5 border-b border-[#F4EFE6]">
+                          <p className="text-sm font-medium text-[#183D33] truncate">
                             {session.user.name}
                           </p>
-                          <p className="text-[11px] text-[#839189] truncate">
+                          <p className="text-xs text-[#6B7A72] truncate">
                             {session.user.email}
                           </p>
                         </div>
 
                         <div className="py-1">
-                          {isUserAdmin(session.user) && (
+                          {isAdmin && (
                             <Link
                               href="/admin"
                               onClick={() => setUserDropdownOpen(false)}
-                              className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#174B32] bg-emerald-50/70 hover:bg-emerald-100/70 transition-colors border-b border-emerald-100/50"
+                              className="flex items-center gap-2.5 px-4 py-2 text-sm font-medium text-[#183D33] hover:bg-[#F4EFE6] transition-colors"
                             >
-                              <ShieldCheck className="w-3.5 h-3.5 text-[#F4A623]" />
+                              <ShieldCheck className="w-4 h-4 stroke-[1.75] text-[#586860]" />
                               <span>Admin Dashboard</span>
                             </Link>
                           )}
                           <Link
                             href="/profile"
                             onClick={() => setUserDropdownOpen(false)}
-                            className="flex items-center gap-2 px-3.5 py-2 text-xs text-[#1D2622] hover:bg-[#F4EFE6] transition-colors"
+                            className="flex items-center gap-2.5 px-4 py-2 text-sm text-[#1D2622] hover:bg-[#F4EFE6] transition-colors"
                           >
-                            <User className="w-3.5 h-3.5 text-[#52796F]" />
+                            <User className="w-4 h-4 stroke-[1.75] text-[#586860]" />
                             <span>My Profile</span>
                           </Link>
                           <Link
                             href="/profile/edit"
                             onClick={() => setUserDropdownOpen(false)}
-                            className="flex items-center gap-2 px-3.5 py-2 text-xs text-[#1D2622] hover:bg-[#F4EFE6] transition-colors"
+                            className="flex items-center gap-2.5 px-4 py-2 text-sm text-[#1D2622] hover:bg-[#F4EFE6] transition-colors"
                           >
-                            <Sparkles className="w-3.5 h-3.5 text-[#C88A3B]" />
+                            <Pencil className="w-4 h-4 stroke-[1.75] text-[#586860]" />
                             <span>Edit Profile</span>
                           </Link>
                         </div>
 
-                        <div className="border-t border-[#F4EFE6] pt-1 mt-0.5">
+                        <div className="border-t border-[#F4EFE6] pt-1 mt-1">
                           <button
                             type="button"
                             onClick={handleSignOut}
-                            className="w-full flex items-center gap-2 px-3.5 py-2 text-xs text-red-600 hover:bg-red-50 transition-colors text-left cursor-pointer"
+                            className="w-full flex items-center gap-2.5 px-4 py-2 text-sm text-red-700 hover:bg-red-50 transition-colors text-left"
                           >
-                            <LogOut className="w-3.5 h-3.5 text-red-500" />
+                            <LogOut className="w-4 h-4 stroke-[1.75]" />
                             <span>Log Out</span>
                           </button>
                         </div>
@@ -205,25 +236,165 @@ export default function Navbar() {
                 </div>
               </div>
             ) : (
-              /* State B: User is NOT logged in -> Direct Log In button (NO hamburger menu) */
-              <div className="flex items-center gap-1.5 sm:gap-2">
+              <div className="flex items-center gap-2">
                 <Link
                   href="/login"
-                  className="px-3.5 sm:px-4 py-1.5 text-xs font-semibold text-[#183D33] hover:text-[#122E26] hover:bg-[#F4EFE6] rounded-full transition-colors border border-transparent hover:border-[#E8E2D8]"
+                  className="px-3.5 py-2 text-sm font-medium text-[#183D33] hover:bg-[#F4EFE6] rounded-xl whitespace-nowrap transition-colors"
                 >
                   Log In
                 </Link>
                 <Link
                   href="/register"
-                  className="hidden sm:inline-flex px-4 py-1.5 text-xs font-semibold text-[#FAF8F5] bg-[#183D33] hover:bg-[#122E26] rounded-full shadow-2xs hover:shadow-xs transition-all"
+                  className="px-4 py-2 text-sm font-medium text-[#FAF8F5] bg-[#183D33] hover:bg-[#122E26] rounded-xl whitespace-nowrap transition-colors"
                 >
-                  Join
+                  Join ReadNest
                 </Link>
               </div>
             )}
           </div>
+
+          {/* Mobile Hamburger Button */}
+          <div className="flex md:hidden items-center">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              className="inline-flex items-center justify-center w-10 h-10 rounded-xl text-[#183D33] hover:bg-[#F4EFE6] border border-transparent hover:border-[#E8E2D8] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#183D33]"
+              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-nav-drawer"
+            >
+              {mobileMenuOpen ? (
+                <X className="w-5 h-5 stroke-[1.75]" />
+              ) : (
+                <Menu className="w-5 h-5 stroke-[1.75]" />
+              )}
+            </button>
+          </div>
         </div>
       </div>
+
+      {/* Mobile Hamburger Drawer */}
+      {mobileMenuOpen && (
+        <>
+          {/* Outside-click backdrop */}
+          <div
+            className="fixed inset-0 top-16 z-40 bg-black/20 md:hidden"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-hidden="true"
+          />
+
+          <div
+            id="mobile-nav-drawer"
+            className="relative z-50 md:hidden border-t border-[#E8E2D8] bg-[#FAF8F5] px-4 py-4 space-y-4 shadow-lg max-h-[calc(100vh-4rem)] overflow-y-auto"
+          >
+            <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
+              {navLinks.map((link) => {
+                const isActive =
+                  link.href === "/"
+                    ? pathname === "/"
+                    : pathname.startsWith(link.href);
+
+                return (
+                  <Link
+                    key={link.name}
+                    href={link.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center justify-between transition-colors ${
+                      isActive
+                        ? "bg-[#183D33] text-[#FAF8F5]"
+                        : "text-[#1D2622] hover:bg-[#F4EFE6]"
+                    }`}
+                  >
+                    <span>{link.name}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+
+            <div className="pt-3 border-t border-[#E8E2D8]">
+              {isPending ? (
+                <div className="h-10 w-full bg-[#E8E2D8]/60 rounded-xl" />
+              ) : session?.user ? (
+                <div className="space-y-3">
+                  <div className="flex items-center gap-3 px-1 py-1">
+                    {session.user.image && !imgError ? (
+                      <div className="relative w-10 h-10 rounded-full overflow-hidden border border-[#E8E2D8] shrink-0">
+                        <Image
+                          src={session.user.image}
+                          alt={session.user.name || "User"}
+                          fill
+                          className="object-cover"
+                          unoptimized
+                          onError={() => setImgError(true)}
+                        />
+                      </div>
+                    ) : (
+                      <div className="w-10 h-10 rounded-full bg-[#183D33] text-[#FAF8F5] flex items-center justify-center text-xs font-medium shrink-0">
+                        {getInitials(session.user.name)}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-[#183D33] truncate">
+                        {session.user.name}
+                      </p>
+                      <p className="text-xs text-[#6B7A72] truncate">
+                        {session.user.email}
+                      </p>
+                    </div>
+                  </div>
+
+                  {isAdmin && (
+                    <Link
+                      href="/admin"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-medium text-[#FAF8F5] bg-[#183D33] hover:bg-[#122E26] transition-colors"
+                    >
+                      <ShieldCheck className="w-4 h-4 stroke-[1.75]" />
+                      <span>Admin Dashboard</span>
+                    </Link>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <Link
+                      href="/profile/edit"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-medium bg-[#F4EFE6] text-[#183D33] hover:bg-[#EAE2D4] transition-colors"
+                    >
+                      <Pencil className="w-4 h-4 stroke-[1.75] text-[#586860]" />
+                      <span>Edit Profile</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={handleSignOut}
+                      className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-medium bg-red-50 text-red-700 hover:bg-red-100 transition-colors"
+                    >
+                      <LogOut className="w-4 h-4 stroke-[1.75]" />
+                      <span>Log Out</span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <Link
+                    href="/login"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="w-full text-center py-2.5 rounded-xl text-sm font-medium text-[#183D33] bg-[#F4EFE6] hover:bg-[#EAE2D4] transition-colors"
+                  >
+                    Log In
+                  </Link>
+                  <Link
+                    href="/register"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="w-full text-center py-2.5 rounded-xl text-sm font-medium text-[#FAF8F5] bg-[#183D33] hover:bg-[#122E26] transition-colors"
+                  >
+                    Join ReadNest
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      )}
     </header>
   );
 }
